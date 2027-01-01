@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
- * §67 — `GET /api/entries/[id]` geeft geen naam die de pagina verzwijgt.
+ * §67 — `GET /api/entries/[id]` geeft geen naam die de lezer niet mag zien.
  *
  * The page cuts a stored `{ id, name, slug }` ref down to what its reader may
  * see. The road an open artikel catches up through (§20) handed out the stored
@@ -93,5 +93,61 @@ describe('§67 GET /api/entries/[id]', () => {
     expect(fields.een_vakje).toEqual(ref('e-geheim', SECRET));
     expect((fields.met_de_hand as unknown[]).length).toBe(2);
     expect((await ask('e-geheim', BRAM)).status).toBe(404);
+  });
+});
+
+describe('§67 een koppeling naar een stamboom', () => {
+  const tree = (id: string, name: string, keeperOnly: number, caseId: string | null = null) => {
+    sqlite
+      .prepare("INSERT INTO family_trees (id, name, slug, keeper_only, case_id, created_by) VALUES (?, ?, ?, ?, ?, 'keeper-1')")
+      .run(id, name, id, keeperOnly, caseId);
+  };
+  const point = (treeId: string, name: string) => {
+    const row = sqlite.prepare("SELECT fields FROM entries WHERE id = 'e-jan'").get() as { fields: string };
+    sqlite
+      .prepare("UPDATE entries SET fields = ? WHERE id = 'e-jan'")
+      .run(JSON.stringify({ ...JSON.parse(row.fields), boom: ref(treeId, name) }));
+  };
+  const stored = () =>
+    (JSON.parse((sqlite.prepare("SELECT fields FROM entries WHERE id = 'e-jan'").get() as { fields: string }).fields) as Record<string, unknown>).boom;
+
+  beforeAll(() => {
+    const row = sqlite.prepare("SELECT fields FROM entry_types WHERE slug = 'character'").get() as { fields: string };
+    sqlite
+      .prepare("UPDATE entry_types SET fields = ? WHERE slug = 'character'")
+      .run(JSON.stringify([...JSON.parse(row.fields), { key: 'boom', label: 'Boom', kind: 'family_tree_link' }]));
+    sqlite
+      .prepare("INSERT INTO cases (id, name, slug, keeper_only, created_by) VALUES ('c-dicht', 'Dicht dossier', 'c-dicht', 1, 'keeper-1')")
+      .run();
+    tree('t-open', 'Familie Boone', 0);
+    tree('t-geheim', 'De bloedlijn', 1);
+    tree('t-in-dossier', 'Achter de la', 0, 'c-dicht');
+  });
+
+  it.each([
+    ['van de Keeper zelf', 't-geheim', 'De bloedlijn'],
+    ['in een dossier van de Keeper', 't-in-dossier', 'Achter de la'],
+  ])('verzwijgt een stamboom %s voor een speler, en niet voor de Keeper', async (_what, id, name) => {
+    point(id, name);
+    const player = await ask('e-jan', BRAM);
+    expect(player.text).not.toContain(name);
+    expect(player.text).not.toContain(id);
+    expect((await ask('e-jan', KEEPER)).fields.boom).toEqual(ref(id, name));
+  });
+
+  it('geeft een zichtbare stamboom met de naam die hij nu heeft', async () => {
+    point('t-open', 'Oude naam');
+    expect((await ask('e-jan', BRAM)).fields.boom).toEqual(ref('t-open', 'Familie Boone'));
+  });
+
+  it('en een speler haalt niet weg wat hij niet ziet; een eigen keuze geldt wel', async () => {
+    const { updateEntry } = await import('@/lib/entries/service');
+    point('t-geheim', 'De bloedlijn');
+    updateEntry('e-jan', { fields: { boom: null } }, BRAM);
+    expect(stored()).toEqual(ref('t-geheim', 'De bloedlijn'));
+    updateEntry('e-jan', { fields: { boom: ref('t-open', 'Familie Boone') } }, BRAM);
+    expect(stored()).toEqual(ref('t-open', 'Familie Boone'));
+    updateEntry('e-jan', { fields: { boom: null } }, BRAM);
+    expect(stored() ?? null).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import { cleanDocRefs, cleanShort, indexShort, isShortFieldKind } from './shortR
 import { checkFieldPatch, cleanFieldPatch, listBlockKeys, type StoredEntryRef } from './fieldValues';
 // §66: the pure half of the mirror — what should be written on the other page.
 import { inverseOf, mirrorPlan, refIdsOf } from '@/lib/families/mirror';
+import { treeIdIn, visibleTreeRefs } from '@/lib/families/visibility';
 import { recomputeFieldMentions } from './mentions';
 import { visibleEntryCondition, type Viewer } from './visibility';
 import { visibleCaseCondition } from '@/lib/cases/visibility';
@@ -953,6 +954,19 @@ function keepUnseenRefs(
   const viewer: Viewer = { id: actor.id, isKeeper: actor.isKeeper };
   for (const [key, next] of Object.entries(after)) {
     const kind = kindOf(key);
+    // A stamboom's name is kept from who may not open it (`fieldsForReader`), so
+    // the same holds: clearing a box that looked empty takes nothing away.
+    if (kind === 'family_tree_link') {
+      const treeId = treeIdIn(before[key]);
+      if (!treeId || treeIdIn(next) || visibleTreeRefs([treeId], viewer).has(treeId)) continue;
+      const exists = db
+        .select({ id: schema.familyTrees.id })
+        .from(schema.familyTrees)
+        .where(eq(schema.familyTrees.id, treeId))
+        .get();
+      if (exists) after[key] = before[key];
+      continue;
+    }
     if (kind !== 'entry_link' && kind !== 'entry_links') continue;
 
     const held = refsOf(before[key]);

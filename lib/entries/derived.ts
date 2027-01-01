@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import type { FieldDef } from '@/lib/db/schema';
 import { isFieldKey, resolveBlocks, type PageBlock } from '@/lib/pageBlocks';
+import { treeIdIn, visibleTreeRefs } from '@/lib/families/visibility';
 import { allowedFieldKeys, listBlockKeys } from './fieldValues';
 import { entryIdsIn } from './mentions';
 import { visibleEntryCondition, type Viewer } from './visibility';
@@ -274,10 +275,13 @@ export function fieldsForReader(
 ): { refs: ResolvedEntryRefs; fields: Record<string, unknown> } {
   const refs = resolveFieldRefs(entry, viewer);
   const own = allowedFieldKeys(entry.typeFields, entry.listKeys ?? []);
-  return {
-    refs,
-    fields: Object.fromEntries(Object.entries(scrubUnseenRefs(entry, refs)).filter(([key]) => own.has(key))),
-  };
+  const fields = Object.fromEntries(Object.entries(scrubUnseenRefs(entry, refs)).filter(([key]) => own.has(key)));
+  const treeKeys = entry.typeFields
+    .filter((def) => def?.kind === 'family_tree_link' && treeIdIn(fields[def.key]))
+    .map((def) => def.key);
+  const trees = visibleTreeRefs(treeKeys.map((key) => treeIdIn(fields[key])), viewer);
+  for (const key of treeKeys) fields[key] = trees.get(treeIdIn(fields[key])) ?? null;
+  return { refs, fields };
 }
 
 /**

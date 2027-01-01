@@ -18,7 +18,7 @@ baseline you have not seen is not a baseline.
 ```bash
 npm ci                 # see the trap below if this fails
 npx tsc --noEmit       # must be silent
-npx vitest run         # 162 bestanden, 2789 tests na *het lek in de live-gegevens* (1 jan 2027); 161 / 2786 na *Soort wijzigen*; 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
+npx vitest run         # 162 bestanden, 2793 tests na *het lek in de live-gegevens* (1 jan 2027); 161 / 2786 na *Soort wijzigen*; 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
                        # 145 / 2633 na golf K; 144 / 2618 na golf J (branch
                        # `gevoel`, 4afc3a5); 140 / 2557 na golf I
                        # (d1dc532); 137 / 2487 na golf H;

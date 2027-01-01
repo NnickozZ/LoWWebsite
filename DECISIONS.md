@@ -7928,5 +7928,8 @@ nieuw nummer, geen migratie, geen verwijderd bestand; nieuw is `app/rust.css`
   hij wel mocht zien. §67 had de tweede lezer van dezelfde waarde overgeslagen.
 - **Eén weg naar buiten: `fieldsForReader`** (`lib/entries/derived.ts`), voor de
   pagina en de API. `getEntryFieldsForViewer` geeft geen ruwe `fields` meer.
-- **Nog open:** een *Koppeling naar een stamboom* bewaart ook een naam, en die
-  gaat nog ongefilterd mee, op de pagina en in de API.
+- **Een *Koppeling naar een stamboom* bewaart ook een naam**, en die ging op de
+  pagina én in de API mee. Hij wordt nu per lezer opgezocht
+  (`visibleTreeRefs`, `lib/families/visibility.ts`, met de regel van het dossier
+  erbij); wie de stamboom niet mag openen, krijgt niets. Een leeg ogend vak
+  leegmaken haalt hem niet weg (`keepUnseenRefs`).

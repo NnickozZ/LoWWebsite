@@ -3701,7 +3701,8 @@ A hundred and seven rules worth knowing before changing anything:
     pagina meestuurt, en `keepUnseenRefs` wat een opslag terugzet — precies wat
     de eerste twee eraf haalden. De pagina en `GET /api/entries/[id]` (waarmee
     een open artikel bijloopt) vragen die waarden allebei aan `fieldsForReader`,
-    nooit rechtstreeks aan de rij. Eén gat blijft, hier met naam genoemd:
+    nooit rechtstreeks aan de rij; een koppeling naar een stamboom gaat door
+    dezelfde zeef (`visibleTreeRefs`). Eén gat blijft, hier met naam genoemd:
     `approvePendingEdit` past een voorstel toe met de rechten van de
     *beoordelaar*, dus een voorstel dat een geheim mist wordt tegen de Keeper
     gemeten die het goedkeurt en niet tegen de speler die het maakte. En één
