@@ -18,7 +18,7 @@ baseline you have not seen is not a baseline.
 ```bash
 npm ci                 # see the trap below if this fails
 npx tsc --noEmit       # must be silent
-npx vitest run         # 161 bestanden, 2786 tests na *Soort wijzigen* (1 jan 2027); 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
+npx vitest run         # 162 bestanden, 2791 tests na *de dubbele naam* (1 jan 2027); 161 / 2786 na *Soort wijzigen*; 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
                        # 145 / 2633 na golf K; 144 / 2618 na golf J (branch
                        # `gevoel`, 4afc3a5); 140 / 2557 na golf I
                        # (d1dc532); 137 / 2487 na golf H;
@@ -1769,6 +1769,12 @@ freely there.
   prikbord's `boards.description` through `setBoardDescription`), and it gets
   a line in `lib/entries/mentions.ts` so it counts under *Genoemd in* (the
   prikbord's was forgotten until the naden).
+- **A live room is seeded once in its life** (§20, `loadOrSeed` in
+  `lib/live/docs.ts`). Yjs merges by id, not by text, so a second seed doubles
+  the text in every tab that still holds the first. Never delete a `live_docs`
+  row because the archive changed (a migration included): opening the room
+  brings the stored state into line. Only a record destroyed for good loses
+  its row. `tests/unit/dubbele-naam.test.ts` plays the restart.
 - **The palette is the one search box** (§100). `/` and Ctrl/⌘K (keys in
   `UiProvider`) open `CommandPalette`, which `AppShell` draws; the side menu's `nav-search` and the
   Jij-blad's `jij-palette` are buttons that open it. Its search goes through

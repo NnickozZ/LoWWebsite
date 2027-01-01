@@ -7919,3 +7919,21 @@ nieuw nummer, geen migratie, geen verwijderd bestand; nieuw is `app/rust.css`
   doet alleen de Keeper (§80); wat een speler draagt of een kamer heeft, kan
   alleen Onderzoeker worden (anders maakt `mayHoldRoom` een hele soort
   draagbaar); en wat in een kamer of lade ligt, moet daar eerst uit.
+
+### Een naam die dubbel stond na een herstart (1 januari 2027)
+
+- **Nick zag "Eerste Wereldoorlog" na het herladen twee keer als titel.** Een
+  kamer (§20, §21) werd uit het archief gevuld, maar die vulling ging pas naar
+  `live_docs` als er iemand typte. Na een herstart, of nadat de veger een
+  stille kamer had losgelaten, kreeg hij een tweede vulling met andere
+  Yjs-id's. Een tab die nog open stond, voegde de zijne daarbij. Het trof elke
+  kamer: ook de korte beschrijving, infoboxvelden en lopende tekst.
+- **Eén ding, één afstamming.** `loadOrSeed` in `lib/live/docs.ts` bewaart een
+  vulling meteen, en `resetRoom`/`resetFieldsInRoom` vergeten de bewaarde
+  staat niet meer als er niemand in de kamer is. Het archief blijft de
+  waarheid: wat verschilt, wordt bij het openen *in* het document veranderd.
+  Alleen iets wat voorgoed weg is, verliest zijn rij (`forgetStoredState`).
+- **Bewust niet: dubbele namen in het archief zelf rechtzetten.** Een
+  verdubbelde tekst is niet te onderscheiden van een die iemand zo schreef.
+- **Na `restore.mjs` is `live_docs` leeg**, dus een tab die over een restore
+  heen open blijft, kan nog verdubbelen. Herlaad open tabs na een restore.
