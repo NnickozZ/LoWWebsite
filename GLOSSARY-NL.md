@@ -1591,6 +1591,7 @@ Woorden.
 | **Verzin er een** (`wachtwoordMaak`) · **Wachtwoord gekopieerd.** | het blad *Nieuw wachtwoord voor …* | Drie blokjes van vier, zonder 0, 1, i, l en o. |
 | **Zoek het {artikel} van een {karakter}…** (`userCharacterZoek`) | Gebruikers, het zoekvak om een karakter toe te wijzen | Was *Zoek de artikel …*. |
 | **De prullenbak is leeg.** (`trashLeeg`) · **{naam} staat weer waar het stond.** (`trashTeruggezet`) | de prullenbak | Leeg is een lege staat; de tweede is de melding na *Terugzetten*. |
+| **De spelerskant leegmaken** (`clearPlayersTitle`) · **spelerskant leegmaken** (`clearPlayersWord`) · **Alles naar de prullenbak** (`clearPlayersGo`) | de prullenbak | Eén knop voor alles aan de spelerskant; het tweede is wat je overtypt. |
 | **Spelerspagina's** (`spelerPagePlural`, bestond al) | de kop van `/spelers` | Met een apostrof. |
 | **de index** | begrip | Beheer op een telefoon: elk onderdeel een rij met een zin; vanaf 1180 px een linkerkolom. |
 | **de voet** | begrip | De plakkende regel onderaan Soorten en Woorden: telling links, *Opslaan* rechts. |

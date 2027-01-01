@@ -2114,6 +2114,28 @@ export const WORD_GROUPS: WordGroup[] = [
         fallback: 'Typ {woord} om te bevestigen.',
       },
       { key: 'deleteToBin', what: 'De knop die een artikel naar de prullenbak verplaatst', fallback: 'Naar de prullenbak' },
+      { key: 'clearPlayersTitle', what: 'Beheer → Prullenbak: de kop boven het leegmaken van de spelerskant', fallback: 'De spelerskant leegmaken' },
+      {
+        key: 'clearPlayersIntro',
+        what: 'Onder die kop',
+        fallback: 'Verplaatst alles wat aan de spelerskant staat in één keer naar de prullenbak. Daar kun je het per stuk terugzetten of voorgoed wissen.',
+      },
+      {
+        key: 'clearPlayersStays',
+        what: 'Onder de lijst van wat er weggaat',
+        fallback: 'Dit blijft: de Keeperkant, de voorpagina van de wiki, accounts, soorten, woorden, kleuren en afbeeldingen.',
+      },
+      { key: 'clearPlayersEmpty', what: 'In plaats van de knop, als er niets staat', fallback: 'Er staat niets aan de spelerskant.' },
+      { key: 'clearPlayersOpen', what: 'De knop die het vakje opent', fallback: 'Spelerskant leegmaken…' },
+      {
+        key: 'clearPlayersWord',
+        what: 'Wat je overtypt om de spelerskant leeg te maken',
+        fallback: 'spelerskant leegmaken',
+        hint: 'Hoofdletters en spaties tellen bij het typen niet mee.',
+      },
+      { key: 'clearPlayersLabel', what: 'Boven het vakje waarin je dat typt', fallback: 'Typ {woord} om te bevestigen' },
+      { key: 'clearPlayersGo', what: 'De knop die het doet', fallback: 'Alles naar de prullenbak' },
+      { key: 'clearPlayersDone', what: 'Als het gedaan is', fallback: 'De spelerskant is leeg. In de prullenbak erbij: {n}.' },
       { key: 'navCollapse', what: 'De knop die de zijbalk inklapt (voorleestekst en tip)', fallback: 'Menu inklappen' },
       { key: 'navExpand', what: 'De knop die de zijbalk weer uitklapt (voorleestekst en tip)', fallback: 'Menu uitklappen' },
       {
