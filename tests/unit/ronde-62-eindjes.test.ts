@@ -393,11 +393,4 @@ describe('§101: het woordblok', () => {
     const keys = WORD_DEFS.map((def) => def.key);
     expect(new Set(keys).size).toBe(keys.length);
   });
-
-  it('uses the two B25 words round 53 left ready', () => {
-    expect(fill(DEFAULT_WORDS.fieldsEmptyCount, { n: '7' })).toBe('7 leeg');
-    const src = readFileSync(resolve('components/entry/FieldsEditor.tsx'), 'utf8');
-    expect(src).toContain('words.fieldsFillEmpty');
-    expect(src).toContain('words.fieldsEmptyCount');
-  });
 });

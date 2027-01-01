@@ -6478,11 +6478,11 @@ A hundred and seven rules worth knowing before changing anything:
     met `meta.roomId` en `drawer: true`. Alleen huisraad met een plek, en
     alleen de Keeper.
 
-    **B25: lege velden achter een vouw.** In Bewerken staan de infoboxvelden
-    die bij het openen leeg waren achter *+ Veld invullen ▾ · n leeg*
-    (`foldEmpty` in `FieldsEditor`, een `<details>`), vanaf twee lege velden
-    (`FOLD_MIN`). De vouw beslist bij het openen; een veld dat iemand anders
-    live vult, schuift eruit.
+    **B25: lege velden staan open** (sinds 1 januari 2027; het was een vouw).
+    In Bewerken staat elk veld van de soort in de infobox, leeg of niet. In
+    Lezen staat een leeg veld er niet. Ernaast, bij de soort: *Soort wijzigen*
+    (`SoortWijzigen`, `assertMayRetype` in `updateEntry`). Waarden zonder veld
+    in de nieuwe soort blijven bewaard en gaan niet naar de browser.
 
     **Focus in een blad.** Een blad zet zijn eerste caret via
     `data-autofocus`, dat `Sheet` zelf zoekt, niet met een effect of een

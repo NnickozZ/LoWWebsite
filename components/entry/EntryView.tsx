@@ -62,6 +62,7 @@ import {
   type EntryRefs,
 } from './FieldsEditor';
 import { RevealPicker, type RevealableCase, type RevealableUser } from './RevealPicker';
+import { SoortWijzigen, type SoortOption } from './SoortWijzigen';
 import { SectionsEditor, type SectionLite } from './SectionsEditor';
 import { TagsEditor } from './TagsEditor';
 import { typingScroll } from '@/lib/entries/typingView';
@@ -91,6 +92,8 @@ export type EntryViewData = {
    */
   typeSlug?: string;
   typeFields: FieldDef[];
+  /** The soorten this hand may turn the artikel into; empty for a reader. */
+  soorten: SoortOption[];
   /** §11: what this soort's page is made of, already resolved on the server. */
   typeBlocks: PageBlock[];
   /** This soort's own wording, where it has any. */
@@ -533,6 +536,36 @@ export function EntryView({
   // one autosave window are two answers and not two versions of one — see the
   // note on `mergeKeys`.
   const { state, set, flush } = useAutosave<Patch>({ save, mergeKeys: ['fields'] });
+
+  /*
+   * Another soort for this artikel. What is half-typed goes to the archive
+   * first — it was typed into the old soort's fields, and §38 measures a save
+   * against the soort the artikel has when it arrives. Then the page is asked
+   * for again: fields, blocks and colour all hang off the soort.
+   */
+  const retype = async (slug: string): Promise<string | null> => {
+    try {
+      await flush();
+      const result = await save({ typeSlug: slug });
+      if (!result.ok) return result.error ?? words.somethingWrong;
+      if (!('pending' in result)) {
+        ui.toast(fill(words.retypeDone, { soort: entry.soorten.find((item) => item.slug === slug)?.label ?? slug }));
+        router.refresh();
+      }
+      return null;
+    } catch {
+      return 'Geen verbinding.';
+    }
+  };
+  // The new soort's fields come with values this page never held: take the
+  // server's answer whole, here and on every other screen with the page open.
+  const shownType = useRef(entry.typeSlug);
+  useEffect(() => {
+    if (shownType.current === entry.typeSlug) return;
+    shownType.current = entry.typeSlug;
+    setFields(entry.fields);
+    setFieldsVersion((n) => n + 1);
+  }, [entry.typeSlug, entry.fields]);
   const [accessNow, setAccessNow] = useState(access.settings);
 
   // §20: who else is in the text, and whether the line is up — reported by
@@ -757,6 +790,19 @@ export function EntryView({
     for (const item of cases) if (!seen.has(item.id)) rows.push(item);
     return rows;
   })();
+  // What is filled in now, by key and by the name the page gives it — so the
+  // sheet can say which of these the other soort has no place for.
+  const filledFields = [
+    ...entry.typeFields.map((field) => ({ key: field.key, label: field.label })),
+    ...entry.typeBlocks
+      .filter((block) => block.kind === 'links')
+      .map((block) => ({ key: block.key ?? block.id, label: block.title || defaultBlockTitle('links', words) || 'Lijst' })),
+  ].filter(({ key }) => {
+    const value = fields[key];
+    if (value === undefined || value === null || value === false) return false;
+    if (typeof value === 'string') return value.trim() !== '';
+    return !Array.isArray(value) || value.length > 0;
+  });
   const infoFacts = (
     <div className="stack fields-compact fields-view infobox-feiten" data-testid="infobox-feiten">
       <div>
@@ -771,6 +817,9 @@ export function EntryView({
             <Icon name={entry.typeIcon} size={13} />
             {entry.typeLabel}
           </Link>
+          {!reading && entry.soorten.length > 0 && (
+            <SoortWijzigen current={entry.typeSlug ?? ''} soorten={entry.soorten} filled={filledFields} onChoose={retype} />
+          )}
         </div>
       </div>
       {reading && infoCases.length > 0 && (
@@ -832,12 +881,10 @@ export function EntryView({
           {fieldsBlock.note}
         </p>
       )}
-      {entry.typeFields.length > 0 && (
+      {fieldsBlock && entry.typeFields.length > 0 && (
         <FieldsEditor
           key={fieldsVersion}
           compact
-          /* §101 (B25): the empty ones behind "+ Veld invullen". */
-          foldEmpty
           fields={entry.typeFields}
           values={fields}
           cases={caseRefs}
@@ -865,8 +912,8 @@ export function EntryView({
     </div>
   );
 
-  // Golf O: reading, the soort is always a fact, so the box is always drawn.
-  const showInfobox = reading || Boolean(fieldsBlock);
+  // Golf O: the soort is always a fact, so the box is always drawn — and in
+  // Bewerken it is where the soort is changed, fields block or not.
   // §92 (B11): on a narrow screen the fold is closed while reading unless the
   // hand opened it; editing, the soort's own "open" still decides.
   const infoboxShownOpen = infoboxOpen ?? ((Boolean(fieldsBlock?.open) && !reading) || openAddMore);
@@ -877,7 +924,7 @@ export function EntryView({
    * the card's title). On hydration a wide screen swaps it for the card
    * itself; nothing on screen changes.
    */
-  const infobox = showInfobox ? (
+  const infobox =
     wide === true ? (
       <section id="block-info" className="entry-infobox" aria-labelledby="infobox-title">
         <h2 id="infobox-title" className="entry-infobox-title">
@@ -907,8 +954,7 @@ export function EntryView({
           <FieldsPeek fields={entry.typeFields} values={fields} cases={caseRefs} refs={resolvedRefs} tags={tags} tagHref={tagHref} />
         )}
       </>
-    )
-  ) : null;
+    );
 
   /* -------------------------------------------------------------- the figure */
 

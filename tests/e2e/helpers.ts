@@ -443,9 +443,7 @@ export async function pasteImage(page: Page, fileName: string) {
  */
 export async function setPlekken(page: Page, kinds: readonly string[], label = 'Plek') {
   const group = page.getByRole('group', { name: label, exact: true });
-  // §101 (B25): op een artikel staat een leeg veld achter "Veld invullen".
   await expect(async () => {
-    await openEmptyFields(page);
     await expect(group).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   for (const box of await group.getByRole('checkbox').all()) {
@@ -475,13 +473,6 @@ export async function expectPlekken(page: Page, kinds: readonly string[], label 
 }
 
 /**
- * §101 (B25): de lege velden van een artikel staan in Bewerken achter één regel,
- * *+ Veld invullen ▾* (`details[data-testid="fields-empty"]`). Een spec die een
- * leeg veld wil invullen, klapt die eerst open — alle dichte, en alleen als ze
- * er zijn, dus op een artikel zonder lege velden doet dit niets. Op een
- * telefoon moet de infobox zelf al open zijn (`#block-info`).
- */
-/**
  * §104 (ronde 67·herstel, #17): on a phone the lines that say where an artikel
  * stands — *Op de landkaart*, *Op de tijdlijn*, *In:* — sit behind one line
  * with a door (`entry-waar`). Opens it when it is there and shut; on a desk
@@ -489,14 +480,6 @@ export async function expectPlekken(page: Page, kinds: readonly string[], label 
  */
 export async function openEntryWaar(page: Page) {
   const shut = page.locator('details[data-testid="entry-waar"]:not([open]) > summary').locator('visible=true');
-  await expect(async () => {
-    if (await shut.count()) await shut.first().click();
-    await expect(shut).toHaveCount(0, { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
-}
-
-export async function openEmptyFields(page: Page) {
-  const shut = page.locator('details[data-testid="fields-empty"]:not([open]) > summary').locator('visible=true');
   await expect(async () => {
     if (await shut.count()) await shut.first().click();
     await expect(shut).toHaveCount(0, { timeout: 500 });
