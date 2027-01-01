@@ -31,7 +31,8 @@ import { documentSchema } from './schema';
  * Two things are persisted, on a debounce:
  *   - the Yjs state itself (`live_docs`), so a tab that comes back from a
  *     tunnel merges its edits instead of clobbering, and a server restart does
- *     not throw away everyone's clocks;
+ *     not throw away everyone's clocks (this one also when the room is first
+ *     seeded, see `loadOrSeed`);
  *   - the plain document, through the room's own `persist` — `updateEntry`,
  *     `updateSection` — so revisions, links, the search index and the feed
  *     all see the text exactly as they always have.
@@ -144,7 +145,10 @@ function storeState(key: string, doc: Y.Doc) {
     .run();
 }
 
-/** Drops the stored state. Used when the plain document was rewritten around the room. */
+/**
+ * Drops the stored state. Only for a record that is gone for good: a room that
+ * opens again must continue the document its tabs already hold (`loadOrSeed`).
+ */
 export function forgetStoredState(key: string) {
   db.delete(schema.liveDocs).where(and(eq(schema.liveDocs.room, key))).run();
 }
@@ -236,6 +240,45 @@ function persistRoom(room: Room) {
   }
 }
 
+/**
+ * A room's document, as it has to be handed out: one record, one lineage.
+ *
+ * A seed is a set of Yjs inserts with ids of its own, and Yjs merges by id, not
+ * by text. So a room seeded *twice* is two different texts to a tab that holds
+ * the first: after a restart (or the sweeper) the old tab came back, merged its
+ * old "Eerste Wereldoorlog" with the new one, and the name stood there twice —
+ * on the page and, one save later, in the archive. Hence two rules:
+ *
+ *   - the seed is stored the moment it is made, before any tab has it, so every
+ *     later opening continues the same document;
+ *   - a stored state is never thrown away because the archive moved on. The
+ *     archive is still the truth: what differs is changed *in* the document,
+ *     as an edit every returning tab can merge.
+ */
+function loadOrSeed(spec: RoomSpec): Y.Doc {
+  const doc = new Y.Doc({ gc: true });
+  const stored = loadState(spec.key);
+  let changed = false;
+  if (stored) {
+    Y.applyUpdate(doc, stored, 'load');
+    doc.once('update', () => {
+      changed = true;
+    });
+    if (spec.kind === 'fields') {
+      // A text the archive no longer has at all (a cleared infobox field) is empty.
+      const gone = Object.fromEntries(Object.keys(roomFields(doc)).map((name) => [name, '']));
+      resetFields(doc, { ...gone, ...(spec.seed() as FieldValues) });
+    } else {
+      resetFragment(spec.key, doc, spec.seed());
+    }
+  } else {
+    seedRoom(doc, spec);
+    changed = true;
+  }
+  if (changed) storeState(spec.key, doc);
+  return doc;
+}
+
 function openRoom(spec: RoomSpec): Room {
   const existing = hub.rooms.get(spec.key);
   if (existing) {
@@ -243,10 +286,7 @@ function openRoom(spec: RoomSpec): Room {
     return existing;
   }
 
-  const doc = new Y.Doc({ gc: true });
-  const stored = loadState(spec.key);
-  if (stored) Y.applyUpdate(doc, stored, 'load');
-  else seedRoom(doc, spec);
+  const doc = loadOrSeed(spec);
 
   const awareness = new Awareness(doc);
   // The server is nobody in the room: no state of its own on the wire.
@@ -391,26 +431,15 @@ export function isOpen(key: string): boolean {
 /**
  * The plain document was rewritten around the room — a revision put back, a
  * proposal approved, a Keeper's import. The shared document is made to match
- * as one update (so open tabs simply see the text change), the stale stored
- * state is dropped, and nothing is written back: the archive is already right.
+ * as one update (so open tabs simply see the text change), and nothing is
+ * written back: the archive is already right. With nobody in the room there is
+ * nothing to do; `loadOrSeed` brings the stored state into line on opening.
  */
 export function resetRoom(key: string, json: unknown) {
-  forgetStoredState(key);
   const room = hub.rooms.get(key);
   if (!room) return;
-  if (room.spec.kind === 'fields') {
-    resetFields(room, json);
-  } else {
-    const content = json && typeof json === 'object' ? json : { type: 'doc', content: [{ type: 'paragraph' }] };
-    try {
-      const node = PmNode.fromJSON(documentSchema(), content);
-      room.doc.transact(() => {
-        updateYFragment(room.doc, room.doc.getXmlFragment(FIELD), node, { mapping: new Map(), isOMark: new Map() });
-      }, 'reset');
-    } catch (err) {
-      console.error(`[live] reset failed for ${key}:`, err);
-    }
-  }
+  if (room.spec.kind === 'fields') resetFields(room.doc, json);
+  else resetFragment(key, room.doc, json);
   room.dirty = false;
   if (room.persistTimer) {
     clearTimeout(room.persistTimer);
@@ -419,18 +448,31 @@ export function resetRoom(key: string, json: unknown) {
   storeState(key, room.doc);
 }
 
+/** A prose document made to match the archive, by the smallest edit that does it. */
+function resetFragment(key: string, doc: Y.Doc, json: unknown) {
+  const content = json && typeof json === 'object' ? json : { type: 'doc', content: [{ type: 'paragraph' }] };
+  try {
+    const node = PmNode.fromJSON(documentSchema(), content);
+    doc.transact(() => {
+      updateYFragment(doc, doc.getXmlFragment(FIELD), node, { mapping: new Map(), isOMark: new Map() });
+    }, 'reset');
+  } catch (err) {
+    console.error(`[live] reset failed for ${key}:`, err);
+  }
+}
+
 /**
  * A `fields` room made to match the archive: only the fields given, and only
  * where the text differs — a field nobody rewrote keeps every clock it had.
  * Replacing a whole Y.Text is fine here (these are short strings, not prose),
  * and the tabs see one update each.
  */
-function resetFields(room: Room, values: unknown) {
+function resetFields(doc: Y.Doc, values: unknown) {
   const record = values && typeof values === 'object' ? (values as Record<string, unknown>) : {};
-  room.doc.transact(() => {
+  doc.transact(() => {
     for (const [name, value] of Object.entries(record)) {
       if (typeof value !== 'string') continue;
-      const text = room.doc.getText(name);
+      const text = doc.getText(name);
       if (text.toString() === value) continue;
       if (text.length) text.delete(0, text.length);
       if (value) text.insert(0, value);
@@ -445,13 +487,11 @@ function resetFields(room: Room, values: unknown) {
  */
 export function resetFieldsInRoom(key: string, values: FieldValues) {
   const room = hub.rooms.get(key);
-  if (!room) {
-    // Nobody has the room open: the archive is the truth and the next open
-    // seeds from it, as long as the stale stored state does not get in first.
-    forgetStoredState(key);
-    return;
-  }
-  resetFields(room, values);
+  // Nobody has the room open: the next opening brings the stored state into
+  // line with the archive (`loadOrSeed`). Forgetting it here would start a
+  // second lineage, and double the text in a tab that comes back.
+  if (!room) return;
+  resetFields(room.doc, values);
   storeState(key, room.doc);
 }
 

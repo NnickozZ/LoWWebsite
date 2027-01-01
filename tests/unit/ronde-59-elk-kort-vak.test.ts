@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
 import { handlesIn, tokenFor } from '@/lib/entries/shortTokens.mjs';
 
 /**
@@ -46,6 +47,8 @@ type Deps = {
   sweep: typeof import('@/lib/db/sweep');
   trash: typeof import('@/lib/admin/trash');
   boards: typeof import('@/lib/boards/service');
+  docs: typeof import('@/lib/live/docs');
+  rooms: typeof import('@/lib/live/rooms');
   MIGRATIONS: typeof import('@/lib/db/migrations.mjs').MIGRATIONS;
 };
 let deps: Deps;
@@ -87,6 +90,8 @@ beforeAll(async () => {
     sweep: await import('@/lib/db/sweep'),
     trash: await import('@/lib/admin/trash'),
     boards: await import('@/lib/boards/service'),
+    docs: await import('@/lib/live/docs'),
+    rooms: await import('@/lib/live/rooms'),
     MIGRATIONS: (await import('@/lib/db/migrations.mjs')).MIGRATIONS,
   };
   for (const [id, name, keeper] of [
@@ -126,13 +131,19 @@ describe('elke weg in schrijft een handvat, en een speler leest wat hij mag zien
     const map = deps.maps.listMaps(KEEPER)[0];
     run(`UPDATE maps SET edit_mode = 'all' WHERE id = ?`, map.id);
     const pin = deps.maps.addPin(map.id, { kind: 'note', name: 'Live', text: '', x: 0.2, y: 0.2 }, SPELER);
-    run(`INSERT INTO live_docs (room, state) VALUES (?, x'00')`, `pin:${pin.id}:fields`);
+    const roomText = () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, Buffer.from(deps.docs.snapshot(deps.rooms.admit(`pin:${pin.id}:fields`, KEEPER)!.spec).state, 'base64'));
+      return doc.getText('text').toString();
+    };
+    expect(roomText()).toBe('');
+    deps.docs.resetDocHub();
     deps.maps.updatePin(pin.id, { text: 'Gewoon tekst ' }, SPELER, { live: true });
-    expect(one<{ n: number }>('SELECT count(*) AS n FROM live_docs WHERE room = ?', `pin:${pin.id}:fields`).n).toBe(1);
     deps.maps.updatePin(pin.id, { text: `Nu met ${tokenFor(secret)}` }, SPELER, { live: true });
     expect(one<{ text: string }>('SELECT text FROM map_pins WHERE id = ?', pin.id).text).toBe('Nu met');
-    // `resetFieldsInRoom` on a room nobody has open forgets its stored state.
-    expect(one<{ n: number }>('SELECT count(*) AS n FROM live_docs WHERE room = ?', `pin:${pin.id}:fields`).n).toBe(0);
+    // A room nobody had open is brought into line when it opens again.
+    expect(roomText()).toBe('Nu met');
+    deps.docs.resetDocHub();
   });
 
   it('de gebeurtenis en de omschrijving van een tijdlijn', () => {
@@ -385,10 +396,17 @@ describe('restoreCaseRevision', () => {
     // An older version, as the history keeps it.
     const revision = 'crev59';
     run(`INSERT INTO case_revisions (id, case_id, snapshot) VALUES (?, ?, ?)`, revision, dossier.id, JSON.stringify({ name: 'Terug', summary: `Eerst ${tokenFor(jan)}`, notes: null, status: 'open' }));
-    run(`INSERT INTO live_docs (room, state) VALUES (?, x'00')`, `case:${dossier.id}:fields`);
+    const roomSummary = () => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, Buffer.from(deps.docs.snapshot(deps.rooms.admit(`case:${dossier.id}:fields`, KEEPER)!.spec).state, 'base64'));
+      return doc.getText('summary').toString();
+    };
+    expect(roomSummary()).toBe('Later');
+    deps.docs.resetDocHub();
     deps.trash.restoreCaseRevision(revision, 'k59');
     expect(one<{ summary: string }>('SELECT summary FROM cases WHERE id = ?', dossier.id).summary).toBe(`Eerst ${tokenFor(jan)}`);
-    expect(one<{ n: number }>('SELECT count(*) AS n FROM live_docs WHERE room = ?', `case:${dossier.id}:fields`).n).toBe(0);
+    expect(roomSummary()).toBe(`Eerst ${tokenFor(jan)}`);
+    deps.docs.resetDocHub();
     expect(deps.mentions.listMentions('jan', KEEPER).some((mention) => mention.kind === 'case' && mention.id === dossier.id)).toBe(true);
   });
 });
