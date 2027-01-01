@@ -37,7 +37,7 @@ import { ShortChips } from '@/components/ui/ShortChips';
 import { siblingsOf } from '@/lib/families/service';
 import { refIdsIn } from '@/lib/families/roles';
 import { SIBLING_WORDS } from '@/lib/families/siblings';
-import { listBlockKeys } from '@/lib/entries/fieldValues';
+import { allowedFieldKeys, listBlockKeys } from '@/lib/entries/fieldValues';
 import { entryIdsIn, groupMentions, listMentions, mentionKey } from '@/lib/entries/mentions';
 // §104 (ronde 67): Genoemd in met de zin, en de regel onder de lead.
 import { MentionedIn } from '@/components/entry/MentionedIn';
@@ -373,7 +373,12 @@ export default async function EntryPage({
    * *name* it was picked under, so an unresolved one is a leak in the payload
    * even where no chip is drawn (rule 1). `scrubUnseenRefs` says the rest.
    */
-  const shownFields = scrubUnseenRefs(refSpec, resolvedRefs);
+  // And only what this soort has a place for: an artikel that changed soort
+  // keeps its old values in the row, and `scrubUnseenRefs` does not know them.
+  const ownKeys = allowedFieldKeys(refSpec.typeFields, refSpec.listKeys);
+  const shownFields = Object.fromEntries(
+    Object.entries(scrubUnseenRefs(refSpec, resolvedRefs)).filter(([key]) => ownKeys.has(key)),
+  );
   /*
    * §95: the chips of the short texts on this page — the korte beschrijving and
    * the infobox's Tekst and Lange tekst — resolved for *this* reader, so the
@@ -951,6 +956,17 @@ export default async function EntryPage({
           // §90: where the tag chips go.
           typeSlug: entry.typeSlug,
           typeFields: entry.typeFields ?? [],
+          soorten: access.canEdit
+            ? listEntryTypes()
+                // §80: what only the Keeper makes, only the Keeper turns into or out of.
+                .filter((type) => isKeeper || (!type.keeperMade && !furnishing))
+                .map((type) => ({
+                  slug: type.slug,
+                  label: type.label,
+                  icon: type.icon,
+                  keys: [...allowedFieldKeys(type.fields ?? [], listBlockKeys(resolveBlocks(type.blocks)))],
+                }))
+            : [],
           typeBlocks: blocks,
           typeText,
           visibility: entry.visibility,

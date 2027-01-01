@@ -990,16 +990,6 @@ export const WORD_GROUPS: WordGroup[] = [
         hint: '{meervoud} wordt landkaarten of tijdlijnen.',
       },
       {
-        key: 'fieldsFillEmpty',
-        what: 'In de bewerkstand: de knop die de lege velden van de infobox openklapt',
-        fallback: 'Veld invullen',
-      },
-      {
-        key: 'fieldsEmptyCount',
-        what: 'Achter die knop: hoeveel velden nog leeg zijn',
-        fallback: '{n} leeg',
-      },
-      {
         key: 'infoboxMore',
         what: 'Op een telefoon: de ingeklapte infobox openklappen',
         fallback: 'Alle gegevens',
@@ -2072,6 +2062,41 @@ export const WORD_GROUPS: WordGroup[] = [
         what: 'In Meer info: het label voor de soort van het artikel (de chip gaat naar de lijst van die soort)',
         fallback: 'In de wiki',
         hint: 'Niet “Soort” of “Categorie”: een soort heeft vaak zelf een veld dat zo heet, en dan staan er twee onder elkaar.',
+      },
+      {
+        key: 'retype',
+        what: 'In Bewerken, naast de soort in Meer info: de knop die een andere soort kiest, en de kop en de knop van het blad',
+        fallback: 'Soort wijzigen',
+      },
+      {
+        key: 'retypeLost',
+        what: 'In dat blad: welke ingevulde velden de gekozen soort niet heeft',
+        fallback: '{soort} heeft deze ingevulde velden niet: {velden}. Ze verdwijnen van de pagina, maar blijven bewaard en komen terug als je terugwisselt.',
+      },
+      {
+        key: 'retypeKept',
+        what: 'In dat blad: als elk ingevuld veld meegaat',
+        fallback: 'Alles wat is ingevuld, blijft staan.',
+      },
+      {
+        key: 'retypeDone',
+        what: 'De melding erna',
+        fallback: 'De soort is nu {soort}.',
+      },
+      {
+        key: 'retypeKeeperOnly',
+        what: 'Als een speler een artikel naar of uit een soort van de Keeper wil zetten',
+        fallback: 'Alleen de {keeper} wisselt van of naar deze soort.',
+      },
+      {
+        key: 'retypeWorn',
+        what: 'Als iemand dit artikel als karakter draagt, of het een kamer heeft',
+        fallback: 'Dit is een {karakter} van een speler of heeft een kamer. De soort kan alleen {soort} worden.',
+      },
+      {
+        key: 'retypePlaced',
+        what: 'Als dit artikel in een kamer of een lade ligt',
+        fallback: 'Dit ligt in een kamer of een lade. Haal het daar eerst weg.',
       },
       {
         key: 'historyLast',

@@ -7897,3 +7897,25 @@ nieuw nummer, geen migratie, geen verwijderd bestand; nieuw is `app/rust.css`
 - **Wat van de Keeper in een dossier van de spelers hing, wordt los**: een ding
   waarvan het dossier in de prullenbak ligt, kan niemand openen. Het dossier
   terugzetten hangt het niet vanzelf terug.
+
+### Lege velden open, en een andere soort (1 januari 2027)
+
+- **Draait §101's B25 om.** *"'Veld invullen' per artikel mag wel altijd
+  zichtbaar, dus niet collapseable."* In Bewerken staat elk veld van de soort
+  er, leeg of niet, in de volgorde van de Keeper. De vouw, zijn CSS en zijn
+  twee woorden zijn weg. In Lezen blijven lege velden weg, zoals altijd.
+- **Een bestaand artikel kan van soort wisselen**: *Soort wijzigen* naast de
+  soort in *Meer info*, in Bewerken, voor wie het artikel mag bewerken. Het is
+  een gewone save (`typeSlug` in `updateEntry`), dus op een vergrendeld artikel
+  wordt het een voorstel en de geschiedenis noemt de wissel.
+- **Er gaat niets weg.** Een waarde waar de nieuwe soort geen veld voor heeft,
+  blijft in de rij en komt terug met de soort (§38). Het blad noemt die velden
+  voordat je drukt, en de pagina stuurt ze niet mee naar de browser.
+- **De andere kant van een koppeling blijft staan.** "Bewoners: Jan" op een
+  ander artikel is niet onwaar omdat Jan van soort wisselt. Wat na de wissel
+  weer een veld heeft, wordt aan de andere kant bijgeschreven, nooit over een
+  vakje dat al iets anders houdt (`applyMirror`, `onlyEmpty`).
+- **Drie weigeringen** (`assertMayRetype`): van of naar een soort van de Keeper
+  doet alleen de Keeper (§80); wat een speler draagt of een kamer heeft, kan
+  alleen Onderzoeker worden (anders maakt `mayHoldRoom` een hele soort
+  draagbaar); en wat in een kamer of lade ligt, moet daar eerst uit.

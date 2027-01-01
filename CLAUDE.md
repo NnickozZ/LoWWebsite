@@ -18,7 +18,7 @@ baseline you have not seen is not a baseline.
 ```bash
 npm ci                 # see the trap below if this fails
 npx tsc --noEmit       # must be silent
-npx vitest run         # 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
+npx vitest run         # 161 bestanden, 2786 tests na *Soort wijzigen* (1 jan 2027); 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
                        # 145 / 2633 na golf K; 144 / 2618 na golf J (branch
                        # `gevoel`, 4afc3a5); 140 / 2557 na golf I
                        # (d1dc532); 137 / 2487 na golf H;
@@ -59,6 +59,9 @@ With one known exception, as of round 22: `tests/e2e/per-place-crops.spec.ts`
 fails on untouched `main` too. It is a spec for a feature round 19 removed —
 see §8. Do not spend an hour diagnosing it, and do not let it hide a real
 failure either: check the rest of the run.
+
+En sinds golf O is `phase4-pages-and-words.spec.ts:19` (desktop) ook op een
+schone `main` rood: hij zoekt het afgeleide blok *Leden*, dat golf O uitzette.
 
 **And one spec file is flaky, as of round 36: `tests/e2e/keeper-side.spec.ts`.**
 Round 36 ran the whole suite twice and lost a *different* case out of that one
@@ -2518,9 +2521,13 @@ mistakes. Check yours against these before declaring a spec finished.
   than one editor on an artikel; scope it to `.entry-body-block .ProseMirror`.
   A body posted through the API with `{ id, label }` links still works: the
   server turns them into handles.
-- **An empty infobox field in Bewerken is behind *+ Veld invullen*** (§101,
-  B25) when two or more were empty on opening. A spec that fills one calls
-  `openEmptyFields(page)` first (after `openInfobox()` on a phone).
+- **Every infobox field is in view in Bewerken**, empty or not (1 januari
+  2027; §101's B25 fold and `openEmptyFields` are gone). On a phone the infobox
+  itself still folds: `openInfobox()` first.
+- **An artikel changes soort through `updateEntry({ typeSlug })` only**, behind
+  `assertMayRetype`. Values the new soort has no field for stay in
+  `entries.fields`, so a page that hands `fields` to the browser filters on
+  `allowedFieldKeys` first.
 - **Open *Nieuw artikel* with `openNewEntry(page)`, never with `n`** (§101
   naden). On an artikel just made the caret is in the text, so `n` is a
   letter, and before the shell hydrates it is nothing. `openNewEntry` presses

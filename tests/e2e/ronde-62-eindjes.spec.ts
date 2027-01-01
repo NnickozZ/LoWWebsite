@@ -4,7 +4,7 @@ import { becomeInvestigator, editArticle, fillWhenReady, inviteCode, signIn } fr
 /**
  * §101 (ronde 62, "De losse eindjes") — wat alleen een browser kan zeggen.
  *
- *   B25  de lege velden van een nieuw artikel achter "+ Veld invullen".
+ *   B25  de lege velden van een nieuw artikel staan open in Bewerken (was: een vouw).
  *   7    *Ongedaan maken* na een koop is live voor wie meekijkt.
  *   8    de Keeper legt iets rechtstreeks in een lade.
  *   9    het kruisje op een tegel ligt niet over het plekwoord, en blijft 44 px.
@@ -72,57 +72,22 @@ async function makeHuisraad(page: Page, name: string, plekken: string[], prijs: 
 
 /* ================================================================ B25 */
 
-test('B25: de lege velden van een nieuw artikel staan achter "+ Veld invullen", ingevulde blijven staan', async ({
-  page,
-}, info) => {
-  test.setTimeout(120_000);
+test('B25: lege velden staan open in Bewerken, en niet in Lezen', async ({ page }, info) => {
   const stamp = `${info.project.name}-${Date.now().toString(36)}`;
   await signIn(page, ...KEEPER);
-  // Eén veld ingevuld bij het maken; de rest leeg.
   const entry = await makeEntry(page, `Veldwachter ${stamp}`);
   const patched = await page.request.patch(`/api/entries/${entry.id}`, { data: { fields: { occupation: 'Veldwachter' } } });
   expect(patched.ok()).toBe(true);
   await page.goto(`/e/${entry.slug}`);
+  await unfoldInfobox(page);
+  const box = page.locator('#block-info');
+  await expect(box.getByText('Beroep', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(box.getByText('Aliassen', { exact: true })).toHaveCount(0);
+
   await editArticle(page);
   await unfoldInfobox(page);
-
-  const fold = page.getByTestId('fields-empty');
-  await expect(fold).toBeVisible({ timeout: 20_000 });
-  const summary = fold.locator('summary');
-  await expect(summary).toContainText('Veld invullen');
-  await expect(summary).toContainText(/\d+ leeg/);
-  // Dicht: de lege vakken zijn er niet te zien; het ingevulde Beroep wel, erboven.
-  await expect(fold.locator('.fields-empty-body')).toBeHidden();
   await expect(page.locator('#field-occupation')).toBeVisible();
-  expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);
-
-  // Met het toetsenbord open, zoals een knop.
-  await summary.focus();
-  await page.keyboard.press('Enter');
-  await expect(fold.locator('.fields-empty-body')).toBeVisible();
-  const boxes = fold.locator('.fields-empty-body > div');
-  expect(await boxes.count()).toBeGreaterThanOrEqual(2);
-
-  // Het ingevulde veld staat niet in de vouw.
-  await expect(fold.locator('#field-occupation')).toHaveCount(0);
-
-  // Wat je in de vouw invult, springt er niet onder je vingers uit.
-  const aliases = fold.locator('#field-aliases');
-  await aliases.click();
-  await page.keyboard.type('Bertus');
-  await expect(aliases).toBeFocused();
-  await expect(fold.locator('#field-aliases')).toHaveCount(1);
-});
-
-test('B25: een artikel zonder lege velden heeft geen vouw', async ({ page }, info) => {
-  test.skip(info.project.name === 'phone', 'dezelfde component; de vorm is op de desk bewezen');
-  const stamp = `${info.project.name}-${Date.now().toString(36)}`;
-  await signIn(page, ...KEEPER);
-  // Huisraad met alles ingevuld: plek, prijs, effect.
-  const entry = await makeHuisraad(page, `Volle kast ${stamp}`, ['plank'], 2);
-  await page.goto(`/e/${entry.slug}`);
-  await editArticle(page);
-  await expect(page.locator('#field-prijs')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#field-aliases')).toBeVisible();
   await expect(page.getByTestId('fields-empty')).toHaveCount(0);
 });
 

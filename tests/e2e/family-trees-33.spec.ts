@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { becomeInvestigator, editArticle, fillWhenReady, openEmptyFields, openRights, signIn, signUp } from './helpers';
+import { becomeInvestigator, editArticle, fillWhenReady, openRights, signIn, signUp } from './helpers';
 
 /**
  * §67 — de stamboom, tweede pas.
@@ -269,8 +269,7 @@ const readRow = (page: Page, label: string) =>
 /** And the same row on the editing face, where a koppelingsveld has a picker. */
 const editRow = (page: Page, key: string) =>
   page
-    // §101 (B25): an empty one stands inside the "Veld invullen" fold.
-    .locator('.entry-fields .fields-compact > div, .entry-fields .fields-compact .fields-empty-body > div')
+    .locator('.entry-fields .fields-compact > div')
     .filter({ has: page.locator(`label[for="field-${key}"]`) });
 
 /**
@@ -290,8 +289,6 @@ async function openInfobox(page: Page) {
       expect(await isOpen()).toBe(true);
     }).toPass({ timeout: 15_000 });
   }
-  // §101 (B25): and in Bewerken the empty fields behind "Veld invullen".
-  await openEmptyFields(page);
 }
 
 /** The derived-sibling chips under the sibling field, by the name on them. */

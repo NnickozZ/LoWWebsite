@@ -1337,7 +1337,7 @@ woord van de Keeper. Hieronder staan de begrippen; de volledige zinnen staan in
 | **Bestaat al:** (`newEntryDidYouMean`) | onder de naam in het maakblad | Hoogstens drie namen die al bestaan, één regel per naam. |
 | **Lijst** · **Kaarten** (`wikiViewList`, `wikiViewCards`), samen voorgelezen als **Weergave** (`wikiViewLabel`) | boven de lijst van één soort in de wiki | Lijst is de standaard op een telefoon. De keuze onthoudt deze browser. |
 | **Tags** (`wikiTagRow`) | de voorgelezen naam van de tagrij onder de soorten | Op de telefoon staat de rij onder de tabs. |
-| `fieldsFillEmpty`, `fieldsEmptyCount`, `infoboxMore` | nergens, nog | Staan klaar voor wie lege infoboxvelden inklapt (B25, niet gedaan). Tot dan leest geen scherm ze. |
+| `infoboxMore` | nergens, nog | Staan klaar voor wie lege infoboxvelden inklapt (B25, niet gedaan). Tot dan leest geen scherm ze. |
 
 ### Ronde 54 — de kamer, tweede pas (§93): groep *De kamer: lade, verplaatsen en terugbrengen*, 25 sleutels
 
@@ -1435,7 +1435,6 @@ elk een blok achteraan in `lib/words.ts`.
 |---|---|---|
 | **In de lade leggen** (`drawerGiveLabel`) · **Zoek huisraad…** (`drawerGivePlaceholder`) · **In de lade** (`drawerGiveButton`) · **{ding} ligt nu in de lade van {naam}.** (`drawerGiveDone`) | in een kamer, alleen voor de {keeper} | De {keeper} legt huisraad rechtstreeks in de lade van een kamer, gratis. |
 | **Alleen de {keeper} legt iets rechtstreeks in een lade.** (`drawerGiveOnlyKeeper`) · **Die kamer bestaat niet.** (`drawerGiveNoRoom`) · **Alleen huisraad gaat in een lade. Een voorwerp zet je op een plek.** (`drawerGiveNotFurnishing`) | als het archief die gift weigert | |
-| **Veld invullen** · **{n} leeg** (`fieldsFillEmpty`, `fieldsEmptyCount`, al sinds ronde 53) | in Bewerken, onder de infobox, als twee of meer velden leeg waren | Klapt de lege velden open. |
 | **Er is iets misgegaan.** (`somethingWrong`) | als melding in de kamer, als het archief geen eigen zin gaf | Stond hard in de code. |
 | `fontNote`, `colourNoteKeeper`, `colourNotePlayer` | op `/you`, achter *Waarom?* bij Lettertype en Kleuren | Stonden in een `title`, en dat bestaat op een telefoon niet. |
 | **Zoeken in het archief** (`searchLabel`) · **Zoek op naam, tag, wat dan ook…** (`searchPlaceholder`) · **Zoek in {soort}…** (`searchPlaceholderIn`) · **Zoek in** (`searchIn`) · **Alles** (`searchAll`) · **Typ om te zoeken. Druk overal op {toets} om hier te komen.** (`searchHint`) · **Genoemd in de tekst** (`searchInText`) · **‘{naam}’ aanmaken** (`searchCreate`) | op Zoeken | Stonden hard in `SearchScreen`. |
@@ -1637,3 +1636,12 @@ acht `spelers*` bij Beheer.
 | **Zoek op naam of {karakter}…** (`spelersZoek`) · **Alle** · **Keepers** · **Uitgeschakeld** (`spelersAlle`, `spelersKeepers`, `spelersUit`) · **{n} van {totaal}** (`spelersTelling`) · **Niemand gevonden voor ‘{zoek}’.** · **Hier staat niemand onder.** | Beheer → Gebruikers | Het zoekvak en de filterknoppen, elk met zijn telling; `spelersFilter` (*Welke accounts*) is de naam van de knoppen voor een schermlezer. |
 | **het zachte slot** | begrip | Wat een ander sleept, is van hem zolang hij het draagt; de server weet van niets (§108). |
 | **de plek** (op de plek) | begrip | Waar iemand precies staat: de camera op een tekenvlak of de sectie die hij leest (`?waar=`). |
+
+### De soort van een artikel wijzigen (1 januari 2027): in de groep *Rust (golf O)*, 7 sleutels
+
+| Woord | Waar het staat | Wat het is |
+|---|---|---|
+| **Soort wijzigen** (`retype`) | in Bewerken, naast de soort in *Meer info*; kop en knop van het blad | Geeft een bestaand artikel een andere soort. |
+| `retypeLost` · `retypeKept` | in dat blad, na een keuze | Welke ingevulde velden de nieuwe soort niet heeft, of dat alles blijft staan. |
+| **De soort is nu {soort}.** (`retypeDone`) | de melding erna | |
+| `retypeKeeperOnly` · `retypeWorn` · `retypePlaced` | als het archief weigert | Een soort van de {keeper}; een gedragen karakter of een artikel met een kamer; iets dat in een kamer of lade ligt. |

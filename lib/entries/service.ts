@@ -22,6 +22,9 @@ import { publishSaved, resetFieldsInRoom, resetRoom } from '@/lib/live/docs';
 import { entryFieldsRoomKey } from '@/lib/live/keys';
 import { syncEventsFromEntryDate } from '@/lib/timelines/moment';
 import { livePinCondition } from '@/lib/maps/service';
+import { getWords } from '@/lib/admin/words';
+import { CHARACTER_TYPE_SLUG } from '@/lib/newEntryType';
+import { fill } from '@/lib/words';
 
 export type EntryTypeRow = {
   id: string;
@@ -778,6 +781,8 @@ function applyMirror(
   sourceDefs: FieldDef[],
   before: Record<string, unknown>,
   after: Record<string, unknown>,
+  /** `onlyEmpty`: a one-box field that already holds somebody keeps them. */
+  options: { onlyEmpty?: boolean } = {},
 ) {
   const defsOf = (targetId: string): FieldDef[] | null => {
     const row = db
@@ -840,6 +845,7 @@ function applyMirror(
       // empties it when it is *this* artikel standing there.
       const there = idOf(held) === sourceId;
       if (step.add === there) continue;
+      if (options.onlyEmpty && idOf(held)) continue;
       next = step.add ? selfRef : null;
       /*
        * Golf O: and whoever was in that box loses this target on *their* page.
@@ -1012,6 +1018,43 @@ function keepUnseenRefs(
 }
 
 /**
+ * May this artikel become that soort? Three refusals, each a sentence:
+ *
+ *  - §80: a soort the Keeper keeps to himself is his to turn into *and* out of,
+ *    the same lock `createEntry` has;
+ *  - an artikel somebody wears, or that has a kamer, can only become an
+ *    onderzoeker. `mayHoldRoom` calls a soort wearable when one artikel of it
+ *    is worn, so a worn Locatie would let every Locatie have a kamer;
+ *  - a ding on a plek or in a lade was judged by its soort when it got there
+ *    (its plek, its price, whether it is unique). Take it out first.
+ */
+function assertMayRetype(entry: { id: string; typeId: string }, slug: string, actor: Author) {
+  const next = getEntryType(slug);
+  if (!next) throw new Error(`Onbekende soort artikel: ${slug}`);
+  if (next.id === entry.typeId) return;
+  const words = getWords();
+  const now = db
+    .select({ keeperMade: schema.entryTypes.keeperMade })
+    .from(schema.entryTypes)
+    .where(eq(schema.entryTypes.id, entry.typeId))
+    .get();
+  if (!actor.isKeeper && (next.keeperMade || now?.keeperMade)) {
+    throw new Error(fill(words.retypeKeeperOnly, { keeper: words.keeper }));
+  }
+  if (next.slug !== CHARACTER_TYPE_SLUG) {
+    const worn = db.select({ id: schema.userCharacters.entryId }).from(schema.userCharacters).where(eq(schema.userCharacters.entryId, entry.id)).get();
+    const room = db.select({ id: schema.rooms.id }).from(schema.rooms).where(eq(schema.rooms.entryId, entry.id)).get();
+    if (worn || room) {
+      const label = getEntryType(CHARACTER_TYPE_SLUG)?.label ?? CHARACTER_TYPE_SLUG;
+      throw new Error(fill(words.retypeWorn, { karakter: words.character, soort: label }));
+    }
+  }
+  const placed = db.select({ id: schema.roomSlots.id }).from(schema.roomSlots).where(eq(schema.roomSlots.entryId, entry.id)).get();
+  const stored = db.select({ id: schema.roomDrawer.id }).from(schema.roomDrawer).where(eq(schema.roomDrawer.entryId, entry.id)).get();
+  if (placed || stored) throw new Error(words.retypePlaced);
+}
+
+/**
  * Applies a per-field patch. §6: last write wins per field, so only the keys
  * present in the patch are touched. A locked entry edited by a player becomes a
  * pending edit instead.
@@ -1058,6 +1101,7 @@ export function updateEntry(
   if (!user.isKeeper) {
     const grant = grantFor('entry', entryId, user.id);
     if (!canView(entry, user, grant)) throw new Error('Artikel niet gevonden');
+    if (patch.typeSlug !== undefined) assertMayRetype(entry, patch.typeSlug, user);
     if (!canEdit(entry, user, grant)) {
       db.insert(schema.pendingEdits)
         .values({
@@ -1071,6 +1115,8 @@ export function updateEntry(
       return { status: 'pending' };
     }
   }
+
+  if (user.isKeeper && patch.typeSlug !== undefined) assertMayRetype(entry, patch.typeSlug, user);
 
   if (entry.isLocked && !user.isKeeper) {
     db.insert(schema.pendingEdits)
@@ -1190,7 +1236,7 @@ export function updateEntry(
   if (patch.coverCrop !== undefined) values.coverCrop = normaliseCrops(patch.coverCrop);
   if (patch.typeSlug !== undefined) {
     const type = getEntryType(patch.typeSlug);
-    if (type) values.typeId = type.id;
+    if (type && type.id !== entry.typeId) values.typeId = type.id;
   }
   for (const key of keeperOnlyKeys) {
     if (patch[key] !== undefined && user.isKeeper) values[key] = patch[key];
@@ -1215,7 +1261,9 @@ export function updateEntry(
   // back off the merged row rather than off the patch, because §6 patches one
   // field at a time and the table has to hold what the infobox now says.
   // §98: a korte beschrijving's chips are counted by the same call.
-  if (values.fields !== undefined || values.shortDescription !== undefined) recomputeFieldMentions(entryId);
+  // And another soort reads other keys of the same row.
+  const retyped = values.typeId !== undefined;
+  if (values.fields !== undefined || values.shortDescription !== undefined || retyped) recomputeFieldMentions(entryId);
   /*
    * §66: and the kinship the infobox just changed is written on the other page.
    *
@@ -1234,6 +1282,26 @@ export function updateEntry(
         defs,
         (entry.fields ?? {}) as Record<string, unknown>,
         values.fields as Record<string, unknown>,
+      );
+    } catch (error) {
+      console.warn('[§66] de stamboom kon de andere kant niet bijschrijven', error);
+    }
+  }
+  /*
+   * Another soort: a koppeling that was waiting under a key the old soort did
+   * not have is on the page again, so its other side is written again — added
+   * only, and never over a box that has since been given another answer.
+   * Nothing is taken off another page when the new soort *lacks* a field: that
+   * page's own fact ("Bewoners: Jan") is not undone by Jan changing soort.
+   */
+  if (retyped) {
+    try {
+      applyMirror(
+        entryId,
+        typeFieldSpec(values.typeId as string).defs,
+        {},
+        ((values.fields ?? entry.fields) ?? {}) as Record<string, unknown>,
+        { onlyEmpty: true },
       );
     } catch (error) {
       console.warn('[§66] de stamboom kon de andere kant niet bijschrijven', error);
