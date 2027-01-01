@@ -1,7 +1,8 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import type { FieldDef } from '@/lib/db/schema';
-import { isFieldKey, type PageBlock } from '@/lib/pageBlocks';
+import { isFieldKey, resolveBlocks, type PageBlock } from '@/lib/pageBlocks';
+import { allowedFieldKeys, listBlockKeys } from './fieldValues';
 import { entryIdsIn } from './mentions';
 import { visibleEntryCondition, type Viewer } from './visibility';
 import { SUMMARY_COLUMNS, type EntrySummary } from './service';
@@ -258,4 +259,58 @@ export function scrubUnseenRefs(
     }
   }
   return changed ? out : entry.fields;
+}
+
+/**
+ * §67 — the values of an infobox as one reader may have them, and the one road
+ * by which they leave the server: the page and `GET /api/entries/[id]` both ask
+ * here. Refs this reader may not see are cut out, and so is everything the soort
+ * has no place for — an artikel that changed soort keeps its old values in the
+ * row (§38), and `scrubUnseenRefs` does not know those.
+ */
+export function fieldsForReader(
+  entry: { typeFields: FieldDef[]; fields: Record<string, unknown>; listKeys?: string[] },
+  viewer: Viewer,
+): { refs: ResolvedEntryRefs; fields: Record<string, unknown> } {
+  const refs = resolveFieldRefs(entry, viewer);
+  const own = allowedFieldKeys(entry.typeFields, entry.listKeys ?? []);
+  return {
+    refs,
+    fields: Object.fromEntries(Object.entries(scrubUnseenRefs(entry, refs)).filter(([key]) => own.has(key))),
+  };
+}
+
+/**
+ * §20: the rest of the record — everything but the shared text — for a page
+ * catching up after someone else saved. Same gate as every read, and since a
+ * stored ref carries a name, the same cut as the page (`fieldsForReader`).
+ */
+export function getEntryFieldsForViewer(id: string, viewer: Viewer) {
+  const row = db
+    .select({
+      id: schema.entries.id,
+      name: schema.entries.name,
+      shortDescription: schema.entries.shortDescription,
+      tags: schema.entries.tags,
+      fields: schema.entries.fields,
+      coverAssetId: schema.entries.coverAssetId,
+      coverCrop: schema.entries.coverCrop,
+      isLocked: schema.entries.isLocked,
+      visibility: schema.entries.visibility,
+      updatedAt: schema.entries.updatedAt,
+      typeFields: schema.entryTypes.fields,
+      typeBlocks: schema.entryTypes.blocks,
+    })
+    .from(schema.entries)
+    .innerJoin(schema.entryTypes, eq(schema.entryTypes.id, schema.entries.typeId))
+    .where(and(eq(schema.entries.id, id), visibleEntryCondition(viewer)))
+    .get();
+  if (!row) return undefined;
+  const { typeFields, typeBlocks, ...rest } = row;
+  const spec = {
+    typeFields: typeFields ?? [],
+    fields: (rest.fields ?? {}) as Record<string, unknown>,
+    listKeys: listBlockKeys(resolveBlocks(typeBlocks)),
+  };
+  return { ...rest, fields: fieldsForReader(spec, viewer).fields };
 }

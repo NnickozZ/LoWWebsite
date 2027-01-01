@@ -450,30 +450,6 @@ export function getEntrySummaryById(id: string): EntrySummary | undefined {
     .get() as EntrySummary | undefined;
 }
 
-/**
- * §20: the rest of the record — everything but the shared text — for a page
- * catching up after someone else saved. Same gate as every read.
- */
-export function getEntryFieldsForViewer(id: string, viewer: Viewer) {
-  const row = db
-    .select({
-      id: schema.entries.id,
-      name: schema.entries.name,
-      shortDescription: schema.entries.shortDescription,
-      tags: schema.entries.tags,
-      fields: schema.entries.fields,
-      coverAssetId: schema.entries.coverAssetId,
-      coverCrop: schema.entries.coverCrop,
-      isLocked: schema.entries.isLocked,
-      visibility: schema.entries.visibility,
-      updatedAt: schema.entries.updatedAt,
-    })
-    .from(schema.entries)
-    .where(and(eq(schema.entries.id, id), visibleEntryCondition(viewer)))
-    .get();
-  return row ?? undefined;
-}
-
 export function getEntryBySlug(slug: string, viewer: Viewer) {
   const row = db
     .select({

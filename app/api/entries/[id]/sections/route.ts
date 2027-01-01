@@ -1,7 +1,7 @@
 import { requireAuthor } from '@/lib/auth/author';
 import { requireUser } from '@/lib/auth/session';
 import { apiError, json } from '@/lib/api';
-import { getEntryFieldsForViewer } from '@/lib/entries/service';
+import { getEntryFieldsForViewer } from '@/lib/entries/derived';
 import { snapshot } from '@/lib/live/docs';
 import { admit, sectionRoomKey } from '@/lib/live/rooms';
 import { canEditSections, createSection } from '@/lib/sections/service';
