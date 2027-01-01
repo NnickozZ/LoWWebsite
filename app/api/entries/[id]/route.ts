@@ -4,9 +4,10 @@ import { requireAuthor } from '@/lib/auth/author';
 import { requireUser } from '@/lib/auth/session';
 import { apiError, json } from '@/lib/api';
 import { displayNameOf } from '@/lib/characters';
+import { getEntryFieldsForViewer } from '@/lib/entries/derived';
 import { setCasePrefix, setEntryOrigin } from '@/lib/entries/origin';
 import { setEntryReveals } from '@/lib/entries/secrets';
-import { getEntryFieldsForViewer, softDeleteEntry, updateEntry, type EntryPatch } from '@/lib/entries/service';
+import { softDeleteEntry, updateEntry, type EntryPatch } from '@/lib/entries/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
     const { id } = await ctx.params;
     const entry = getEntryFieldsForViewer(id, user);
     if (!entry) return json({ error: 'Artikel niet gevonden' }, { status: 404 });
-    return json({ ...entry, tags: entry.tags ?? [], fields: entry.fields ?? {} });
+    return json({ ...entry, tags: entry.tags ?? [], fields: entry.fields });
   } catch (err) {
     return apiError(err);
   }

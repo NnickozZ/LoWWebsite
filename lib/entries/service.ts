@@ -14,6 +14,7 @@ import { cleanDocRefs, cleanShort, indexShort, isShortFieldKind } from './shortR
 import { checkFieldPatch, cleanFieldPatch, listBlockKeys, type StoredEntryRef } from './fieldValues';
 // §66: the pure half of the mirror — what should be written on the other page.
 import { inverseOf, mirrorPlan, refIdsOf } from '@/lib/families/mirror';
+import { treeIdIn, visibleTreeRefs } from '@/lib/families/visibility';
 import { recomputeFieldMentions } from './mentions';
 import { visibleEntryCondition, type Viewer } from './visibility';
 import { visibleCaseCondition } from '@/lib/cases/visibility';
@@ -448,30 +449,6 @@ export function getEntrySummaryById(id: string): EntrySummary | undefined {
     .innerJoin(schema.entryTypes, eq(schema.entryTypes.id, schema.entries.typeId))
     .where(eq(schema.entries.id, id))
     .get() as EntrySummary | undefined;
-}
-
-/**
- * §20: the rest of the record — everything but the shared text — for a page
- * catching up after someone else saved. Same gate as every read.
- */
-export function getEntryFieldsForViewer(id: string, viewer: Viewer) {
-  const row = db
-    .select({
-      id: schema.entries.id,
-      name: schema.entries.name,
-      shortDescription: schema.entries.shortDescription,
-      tags: schema.entries.tags,
-      fields: schema.entries.fields,
-      coverAssetId: schema.entries.coverAssetId,
-      coverCrop: schema.entries.coverCrop,
-      isLocked: schema.entries.isLocked,
-      visibility: schema.entries.visibility,
-      updatedAt: schema.entries.updatedAt,
-    })
-    .from(schema.entries)
-    .where(and(eq(schema.entries.id, id), visibleEntryCondition(viewer)))
-    .get();
-  return row ?? undefined;
 }
 
 export function getEntryBySlug(slug: string, viewer: Viewer) {
@@ -977,6 +954,19 @@ function keepUnseenRefs(
   const viewer: Viewer = { id: actor.id, isKeeper: actor.isKeeper };
   for (const [key, next] of Object.entries(after)) {
     const kind = kindOf(key);
+    // A stamboom's name is kept from who may not open it (`fieldsForReader`), so
+    // the same holds: clearing a box that looked empty takes nothing away.
+    if (kind === 'family_tree_link') {
+      const treeId = treeIdIn(before[key]);
+      if (!treeId || treeIdIn(next) || visibleTreeRefs([treeId], viewer).has(treeId)) continue;
+      const exists = db
+        .select({ id: schema.familyTrees.id })
+        .from(schema.familyTrees)
+        .where(eq(schema.familyTrees.id, treeId))
+        .get();
+      if (exists) after[key] = before[key];
+      continue;
+    }
     if (kind !== 'entry_link' && kind !== 'entry_links') continue;
 
     const held = refsOf(before[key]);

@@ -30,7 +30,7 @@ import {
 // §70: a sectie belongs to a thing — an artikel or a dossier — and this is the
 // one road to one.
 import { listSections } from '@/lib/sections/service';
-import { listDerivedEntries, listLinkedEntries, resolveFieldRefs, scrubUnseenRefs } from '@/lib/entries/derived';
+import { fieldsForReader, listDerivedEntries, listLinkedEntries } from '@/lib/entries/derived';
 import { plainShort, shortChipsFor } from '@/lib/entries/shortRefs';
 import { ShortChips } from '@/components/ui/ShortChips';
 // §67: broers en zussen die uit de ouders volgen, per lezer op de server.
@@ -366,19 +366,12 @@ export default async function EntryPage({
     fields: (entry.fields ?? {}) as Record<string, unknown>,
     listKeys: listBlockKeys(blocks),
   };
-  const resolvedRefs = resolveFieldRefs(refSpec, user);
   /*
    * §67: and the same answer applied to the values themselves, because the page
-   * hands `fields` down to the client component whole. A stored ref carries the
-   * *name* it was picked under, so an unresolved one is a leak in the payload
-   * even where no chip is drawn (rule 1). `scrubUnseenRefs` says the rest.
+   * hands `fields` down to the client component whole. `fieldsForReader` is the
+   * one road, shared with `GET /api/entries/[id]`.
    */
-  // And only what this soort has a place for: an artikel that changed soort
-  // keeps its old values in the row, and `scrubUnseenRefs` does not know them.
-  const ownKeys = allowedFieldKeys(refSpec.typeFields, refSpec.listKeys);
-  const shownFields = Object.fromEntries(
-    Object.entries(scrubUnseenRefs(refSpec, resolvedRefs)).filter(([key]) => ownKeys.has(key)),
-  );
+  const { refs: resolvedRefs, fields: shownFields } = fieldsForReader(refSpec, user);
   /*
    * §95: the chips of the short texts on this page — the korte beschrijving and
    * the infobox's Tekst and Lange tekst — resolved for *this* reader, so the

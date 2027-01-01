@@ -7919,3 +7919,17 @@ nieuw nummer, geen migratie, geen verwijderd bestand; nieuw is `app/rust.css`
   doet alleen de Keeper (§80); wat een speler draagt of een kamer heeft, kan
   alleen Onderzoeker worden (anders maakt `mayHoldRoom` een hele soort
   draagbaar); en wat in een kamer of lade ligt, moet daar eerst uit.
+
+### Het lek in de live-gegevens (1 januari 2027)
+
+- **De pagina sneed verborgen namen weg, de API niet.** `GET /api/entries/[id]`
+  gaf de bewaarde `{ id, name, slug }` van een koppelveld ongefilterd, dus een
+  speler kon de naam van een artikel van de Keeper opvragen via een artikel dat
+  hij wel mocht zien. §67 had de tweede lezer van dezelfde waarde overgeslagen.
+- **Eén weg naar buiten: `fieldsForReader`** (`lib/entries/derived.ts`), voor de
+  pagina en de API. `getEntryFieldsForViewer` geeft geen ruwe `fields` meer.
+- **Een *Koppeling naar een stamboom* bewaart ook een naam**, en die ging op de
+  pagina én in de API mee. Hij wordt nu per lezer opgezocht
+  (`visibleTreeRefs`, `lib/families/visibility.ts`, met de regel van het dossier
+  erbij); wie de stamboom niet mag openen, krijgt niets. Een leeg ogend vak
+  leegmaken haalt hem niet weg (`keepUnseenRefs`).
