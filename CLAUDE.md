@@ -18,7 +18,7 @@ baseline you have not seen is not a baseline.
 ```bash
 npm ci                 # see the trap below if this fails
 npx tsc --noEmit       # must be silent
-npx vitest run         # 162 bestanden, 2791 tests na *de dubbele naam* (1 jan 2027); 161 / 2786 na *Soort wijzigen*; 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
+npx vitest run         # 163 bestanden, 2798 tests na *de dubbele naam* (1 jan 2027); 162 / 2793 na *het lek in de live-gegevens* (1 jan 2027); 161 / 2786 na *Soort wijzigen*; 156 bestanden, 2756 tests na golf N; 155 / 2755 na golf M·herstel; 153 / 2739 na golf M; 146 / 2649 na golf L;
                        # 145 / 2633 na golf K; 144 / 2618 na golf J (branch
                        # `gevoel`, 4afc3a5); 140 / 2557 na golf I
                        # (d1dc532); 137 / 2487 na golf H;
@@ -1357,6 +1357,9 @@ freely there.
   `.entry-chip` may wrap and its row may shrink — a 29-character name otherwise
   carried the "verwijderen" cross off a 390 px screen and scrolled the page
   sideways.
+- **`entries.fields` leaves the server through `fieldsForReader`** (§67,
+  `lib/entries/derived.ts`), never raw: the page and `GET /api/entries/[id]`
+  both ask it. The API used to hand out the stored refs, names and all.
 - **A selection is a Set, and three things hang off it** (§67): the ids go out
   as `holding` on the site line (capped at sixty in the hub) so everybody else
   gets `.tree-held` / `.board-held` rings, the open box travels in the pointer
