@@ -8071,6 +8071,12 @@ A hundred and seven rules worth knowing before changing anything:
     > De proef staat in `tests/unit/golf-m-beheer.test.ts` en
     > `tests/e2e/golf-m-beheer.spec.ts`.
 
+    **Aangevuld, januari 2027.** Onder *De prullenbak* staat *De spelerskant
+    leegmaken* (`ClearPlayerSide`, `lib/admin/clearPlayers.ts`): alles aan de
+    spelerskant in één keer naar de prullenbak, na het overtypen van een zin die
+    de server opnieuw vraagt. Niets wordt daar vernietigd (§11), en niets van de
+    Keeperkant gaat mee.
+
 108. **Samen op een vlak: wat een ander sleept, glijdt, en is van hem zolang
     hij het draagt.** §108. Golf M. Nick, 29 september: samenwerken op een
     prikbord voelde schokkerig, en twee handen konden hetzelfde kaartje

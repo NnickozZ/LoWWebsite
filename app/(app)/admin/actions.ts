@@ -14,9 +14,13 @@ import {
   restoreCaseRevision,
   restoreFromTrash,
 } from '@/lib/admin/trash';
+import { clearPlayerSide } from '@/lib/admin/clearPlayers';
+import { confirmsBin } from '@/lib/entries/binConfirm';
+import { KEEPER_KINDS } from '@/lib/keeper/kinds';
+import { fill } from '@/lib/words';
 import { saveSchemes, schemesFromForm } from '@/lib/admin/schemes';
 import { createType, deleteType, purgeOrphanField, updateType } from '@/lib/admin/types';
-import { saveWords } from '@/lib/admin/words';
+import { getWords, saveWords } from '@/lib/admin/words';
 import { makeInviteCode } from '@/lib/db/seed.mjs';
 
 export type AdminState = {
@@ -212,6 +216,26 @@ export async function destroyAction(_prev: AdminState, formData: FormData): Prom
     return { ok: `${name} is definitief gewist.` };
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Wissen is niet gelukt.' };
+  }
+}
+
+/**
+ * De hele spelerskant naar de prullenbak. The sentence is checked here as well
+ * as in the browser: a disabled button is a courtesy, this is the rule.
+ */
+export async function clearPlayerSideAction(_prev: AdminState, formData: FormData): Promise<AdminState> {
+  const keeper = await requireKeeper();
+  const words = getWords();
+  if (!confirmsBin(String(formData.get('confirmWord') ?? ''), words.clearPlayersWord)) {
+    return { error: fill(words.deleteConfirmWrong, { woord: words.clearPlayersWord }) };
+  }
+  try {
+    const counts = clearPlayerSide(keeper.id);
+    const total = KEEPER_KINDS.reduce((sum, kind) => sum + counts[kind], 0);
+    revalidatePath('/', 'layout');
+    return { ok: fill(words.clearPlayersDone, { n: String(total) }) };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Leegmaken is niet gelukt.' };
   }
 }
 

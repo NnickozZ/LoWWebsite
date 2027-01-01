@@ -17,6 +17,7 @@ import { db, schema } from '@/lib/db';
 import { relativeTime } from '@/lib/diff';
 import { destroyEffects, listArchivedThings, listBoardRevisions, listCaseRevisions, listTrash } from '@/lib/admin/trash';
 import { listAdriftEntries, listTypesForAdmin } from '@/lib/admin/types';
+import { playerSideCounts } from '@/lib/admin/clearPlayers';
 import { getSchemes } from '@/lib/admin/schemes';
 import { getWordOverrides } from '@/lib/admin/words';
 import { capitalise, resolveWords } from '@/lib/words';
@@ -29,6 +30,7 @@ import {
   restoreBoardRevisionAction,
   restoreCaseRevisionAction,
 } from './actions';
+import { ClearPlayerSide } from './ClearPlayerSide';
 import { TrashRow } from './TrashRow';
 import { SpelersLijst } from './SpelersLijst';
 
@@ -66,6 +68,7 @@ const AUDIT_LABELS: Record<string, string> = {
   'board.destroyed': 'prikbord definitief gewist',
   'map.restored': 'landkaart teruggehangen',
   'map.destroyed': 'landkaart definitief gewist',
+  'players.cleared': 'de spelerskant naar de prullenbak verplaatst',
   'entry_type.created': 'soort artikel aangemaakt',
   'entry_type.edited': 'soort artikel bewerkt',
   'entry_type.deleted': 'soort artikel verwijderd',
@@ -148,7 +151,9 @@ export default async function AdminPage({
     icon: type.icon,
     colour: type.colour,
   }));
-  const trash = listTrash();
+  // As many as `destroyAction` looks through: clearing the players' side can put
+  // more than the default 200 of one kind in the bin at once.
+  const trash = listTrash(1000);
   const archived = listArchivedThings();
   const caseRevisions = query.case ? listCaseRevisions(query.case) : [];
   const boardRevisions = query.board ? listBoardRevisions(query.board) : [];
@@ -393,6 +398,7 @@ export default async function AdminPage({
               ))}
             </ul>
           )}
+          <ClearPlayerSide counts={playerSideCounts()} />
         </>
       ),
     },

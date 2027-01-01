@@ -7880,3 +7880,20 @@ nieuw nummer, geen migratie, geen verwijderd bestand; nieuw is `app/rust.css`
   zodra een nieuwe landing `gewisseld=1` draagt (§57: elke oversteek is een
   documentlading). Dat geldt voor elke `<Link>` die onverwacht oversteekt, niet
   alleen voor *Ga naar*.
+
+### De spelerskant leegmaken (1 januari 2027)
+
+- **Eén knop in Beheer → Prullenbak, achter een zin die je overtypt.** Nick
+  vroeg een knop die de hele spelerskant leegmaakt, met een dubbele controle.
+  De zin is `clearPlayersWord` (*spelerskant leegmaken*, te hernoemen in
+  Woorden); `confirmsBin` vergelijkt hem in de browser en opnieuw in
+  `clearPlayerSideAction`.
+- **Naar de prullenbak, niet voorgoed weg.** §11 blijft staan: vernietigen is
+  een tweede besluit, per stuk. `clearPlayerSide` (`lib/admin/clearPlayers.ts`)
+  zet alleen `deleted_at`, op alle zeven soorten van §44 tegelijk.
+- **Wat blijft**: de Keeperkant, de voorpagina van de wiki, accounts, soorten,
+  woorden, kleuren en afbeeldingen. Huisraad en onderzoekers zijn artikelen en
+  gaan dus mee, en daarmee de kamers.
+- **Wat van de Keeper in een dossier van de spelers hing, wordt los**: een ding
+  waarvan het dossier in de prullenbak ligt, kan niemand openen. Het dossier
+  terugzetten hangt het niet vanzelf terug.
